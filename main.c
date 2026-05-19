@@ -28,6 +28,7 @@ typedef struct {
     int dy;
 
     int pv;
+    int pv_max;
     int age;
 
     int vitesse;
@@ -90,10 +91,12 @@ int main(void)
         return 1;
     }
 
+    Uint32 dernier_temps_pv = SDL_GetTicks();
+
     SDL_Color blanc = {255, 255, 255, 255};
 
     int running = 1;
-    int ecran = 0;    /* 0 = menu, 1 = simulation */
+    int ecran = 0;
     SDL_Event event;
 
     Herbe ressource[MAX_RESSOURCE];
@@ -114,15 +117,17 @@ int main(void)
     /* Création des humains de départ */
     for(int i = 0 ; i < NB_HUMAIN_DEBUT ; i++) {
 
-        humain[i].x = rand() % 900;  // donner une position randome dans le carre
+        humain[i].x = rand() % 900;
         humain[i].y = rand() % 700;
 
-        humain[i].dx = rand() % 3 - 1;    // afin que ca aille pas tt droit ou reste bloquer au milieu
+        humain[i].dx = rand() % 3 - 1;
         humain[i].dy = rand() % 3 - 1;
 
         humain[i].vivant = 1;
         humain[i].age = 1;
-        humain[i].pv = 10;
+
+        humain[i].pv_max = 10;   // AJOUT : sinon pv_max vaut n'importe quoi
+        humain[i].pv = humain[i].pv_max;
 
         humain[i].robustesse = 1;
         humain[i].vitesse = 4;
@@ -255,11 +260,24 @@ int main(void)
                 }
             }
 
-            /* Déplacement + dessin des humains */
+            /* Timer PV */
+            if (SDL_GetTicks() - dernier_temps_pv >= 15000) {
+                for (int i = 0; i < MAX_HUMAIN; i++) {
+                    if (humain[i].vivant) {
+                        humain[i].pv -= 1;
+                        humain[i].age +=1;
+                    }
+                }
+
+                dernier_temps_pv = SDL_GetTicks();
+            }
+
+            /* Déplacement + collision + dessin des humains */
             for (int i = 0; i < MAX_HUMAIN; i++) {
 
                 if (humain[i].vivant == 1) {
 
+                    /* Déplacement humain */
                     if (rand() % 4 == 0) {
                         humain[i].x += humain[i].dx * humain[i].vitesse;
                         humain[i].y += humain[i].dy * humain[i].vitesse;
@@ -279,9 +297,61 @@ int main(void)
                         humain[i].vivant = 0;
                     }
 
+                    if (humain[i].vivant == 0) {
+                        continue;
+                    }
+
+                    /* Collision humain / ressource */
+                    for(int j = 0 ; j < MAX_RESSOURCE ; j++) {
+
+                        if (humain[i].pv < humain[i].pv_max &&
+                            ressource[j].active &&
+                            ressource[j].x >= humain[i].x &&
+                            ressource[j].x <= humain[i].x + 7 &&
+                            ressource[j].y >= humain[i].y &&
+                            ressource[j].y <= humain[i].y + 7)
+                        {
+                            ressource[j].active = 0;
+                            humain[i].pv += 1;
+
+                            if(humain[i].pv >= humain[i].pv_max) {
+                                humain[i].pv = humain[i].pv_max;
+                            }
+                        }
+                    }
+
+                    /* Dessin humain */
                     SDL_Rect rect_humain = {humain[i].x, humain[i].y, 10, 10};
                     SDL_SetRenderDrawColor(ren, 240, 220, 180, 255);
                     SDL_RenderFillRect(ren, &rect_humain);
+
+                    /* Passer la souris par dessus un humain */
+                    if (mouseX >= humain[i].x - 30 && mouseX <= humain[i].x + 30 &&
+                        mouseY >= humain[i].y - 30 && mouseY <= humain[i].y + 30) {
+
+                        SDL_Rect info = {humain[i].x + 10, humain[i].y - 10, 300, 150};
+
+                        SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                        SDL_SetRenderDrawColor(ren, 128, 128, 128, 180);
+                        SDL_RenderFillRect(ren, &info);
+
+                        char texte1[50];
+                        sprintf(texte1, "PV: %d      Age: %d", humain[i].pv, humain[i].age);
+
+                        SDL_Color noir = {0, 0, 0, 255};
+
+                        SDL_Surface *surf1 = TTF_RenderUTF8_Blended(font_menu, texte1, noir);
+                        SDL_Texture *tex1 = SDL_CreateTextureFromSurface(ren, surf1);
+
+                        SDL_Rect dst1 = {info.x + 5, info.y + 5, 200, 30};
+
+                        SDL_RenderCopy(ren, tex1, NULL, &dst1);
+
+                        SDL_FreeSurface(surf1);
+                        SDL_DestroyTexture(tex1);
+
+                        SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+                    }
                 }
             }
         }
