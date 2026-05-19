@@ -17,33 +17,31 @@ typedef struct {
     int x;
     int y;
     int active;
-
 } Herbe;
+
 
 typedef struct {
     int x;
     int y;
 
-    int pv;
-    int pv_max;
-    int age;
+    int dx;
+    int dy;
 
+    int pv;
+    int age;
 
     int vitesse;
     int robustesse;
 
-
     int vivant;
-
 } Individu;
 
 
 int main(void)
 {
-     /* 1. Init */
-
     srand(time(NULL));
 
+    /* 1. Initialisation SDL */
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
@@ -55,18 +53,17 @@ int main(void)
     }
 
     if (IMG_Init(IMG_INIT_PNG) == 0) {
-        fprintf(stderr, "IMG_Init: %s\n", IMG_GetError());   // pour l'image
+        fprintf(stderr, "IMG_Init: %s\n", IMG_GetError());
         return 1;
     }
 
     /* 2. Fenetre + renderer */
-
     SDL_Window *win = SDL_CreateWindow(
         "Jeu de la vie",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         1280, 720,
         0
-    );                 // cree la fenetre
+    );
 
     if (win == NULL) {
         fprintf(stderr, "SDL_CreateWindow: %s\n", SDL_GetError());
@@ -84,8 +81,7 @@ int main(void)
         return 1;
     }
 
-    /* 3. Charger police (UNE SEULE FOIS) */
-
+    /* 3. Charger les polices */
     TTF_Font *font_title = TTF_OpenFont("/home/othmane/Downloads/vt323/VT323-Regular.ttf", 60);
     TTF_Font *font_menu  = TTF_OpenFont("/home/othmane/Downloads/vt323/VT323-Regular.ttf", 40);
 
@@ -100,31 +96,36 @@ int main(void)
     int ecran = 0;    /* 0 = menu, 1 = simulation */
     SDL_Event event;
 
-
     Herbe ressource[MAX_RESSOURCE];
     Individu humain[MAX_HUMAIN];
 
-
-    for(int i = 0 ; i < MAX_RESSOURCE ; i++){
-        ressource[i].x = rand() %900;          // faire spawn aleatoirement des ressource
-        ressource[i].y = rand() %700;
-        ressource[i].active = 1;  // peut etre manger , sinon =0
+    /* Initialisation des ressources */
+    for(int i = 0 ; i < MAX_RESSOURCE ; i++) {
+        ressource[i].x = rand() % 900;
+        ressource[i].y = rand() % 700;
+        ressource[i].active = 1;
     }
 
-    
-    for(int i = 0 ; i < NB_HUMAIN_DEBUT ; i++){
+    /* Au début, tous les humains sont désactivés */
+    for(int i = 0 ; i < MAX_HUMAIN ; i++) {
+        humain[i].vivant = 0;
+    }
 
-        humain[i].x = rand() %900;
-        humain[i].y = rand() %700;
+    /* Création des humains de départ */
+    for(int i = 0 ; i < NB_HUMAIN_DEBUT ; i++) {
+
+        humain[i].x = rand() % 900;  // donner une position randome dans le carre
+        humain[i].y = rand() % 700;
+
+        humain[i].dx = rand() % 3 - 1;    // afin que ca aille pas tt droit ou reste bloquer au milieu
+        humain[i].dy = rand() % 3 - 1;
 
         humain[i].vivant = 1;
         humain[i].age = 1;
+        humain[i].pv = 10;
 
-        humain[i].pv_max = 10;
-        humain[i].robustesse = 1;      // petit  carre
+        humain[i].robustesse = 1;
         humain[i].vitesse = 4;
-
-        humain[i].pv = humain[i].pv_max;
     }
 
     int mouseX = 0;
@@ -132,17 +133,19 @@ int main(void)
 
     while (running) {
 
-        SDL_GetMouseState(&mouseX, &mouseY);  // prendre en charge la souris
+        SDL_GetMouseState(&mouseX, &mouseY);
 
-        /* Events */
+        /* Gestion des événements */
         while (SDL_PollEvent(&event)) {
 
-            if (event.type == SDL_QUIT)
+            if (event.type == SDL_QUIT) {
                 running = 0;
+            }
 
             if (event.type == SDL_KEYDOWN &&
-                event.key.keysym.sym == SDLK_ESCAPE)
+                event.key.keysym.sym == SDLK_ESCAPE) {
                 running = 0;
+            }
 
             if (event.type == SDL_MOUSEBUTTONDOWN) {
                 int x = 120;
@@ -174,9 +177,6 @@ int main(void)
 
         if (ecran == 0) {
 
-            // image en fond//
-
-
             /* === TITRE === */
             SDL_Surface *surf_title = TTF_RenderUTF8_Blended(font_title, "Menu Principal", blanc);
             SDL_Texture *tex_title = SDL_CreateTextureFromSurface(ren, surf_title);
@@ -184,13 +184,13 @@ int main(void)
             int tw, th;
             SDL_QueryTexture(tex_title, NULL, NULL, &tw, &th);
 
-            SDL_Rect dst_title = {640 - tw/2, 100, tw, th};
+            SDL_Rect dst_title = {640 - tw / 2, 100, tw, th};
             SDL_RenderCopy(ren, tex_title, NULL, &dst_title);
 
             SDL_FreeSurface(surf_title);
             SDL_DestroyTexture(tex_title);
 
-            /* === MENU GAUCHE === */
+            /* === MENU === */
             const char *menu[] = {
                 "Jouer",
                 "Sauvegarde",
@@ -210,15 +210,15 @@ int main(void)
 
                 int x = 120;
 
-                 if (mouseX >= x && mouseX <= x + w &&
-                    mouseY >= y && mouseY <= y + h)
-                {
+                if (mouseX >= x && mouseX <= x + w &&
+                    mouseY >= y && mouseY <= y + h) {
+
                     SDL_FreeSurface(surf);
                     SDL_DestroyTexture(tex);
 
                     SDL_Color hover = {0, 255, 0, 255};
 
-                    surf = TTF_RenderUTF8_Blended(font_menu, menu[i], hover);    // mettre en couleur vert
+                    surf = TTF_RenderUTF8_Blended(font_menu, menu[i], hover);
                     tex = SDL_CreateTextureFromSurface(ren, surf);
                 }
 
@@ -235,29 +235,52 @@ int main(void)
             SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
             SDL_RenderClear(ren);
 
+            /* Zone de simulation */
             SDL_Rect rect = {0, 0, LARGEUR, HAUTEUR};
-            SDL_SetRenderDrawColor(ren, 40, 40, 40, 255);  // carre gris
+            SDL_SetRenderDrawColor(ren, 40, 40, 40, 255);
             SDL_RenderFillRect(ren, &rect);
 
+            /* Panneau droit */
             SDL_Rect rect_droit = {900, 0, 380, 720};
-            SDL_SetRenderDrawColor(ren, 100, 120, 130, 255);  // carre bleu
+            SDL_SetRenderDrawColor(ren, 100, 120, 130, 255);
             SDL_RenderFillRect(ren, &rect_droit);
 
+            /* Dessin des ressources */
             for (int i = 0; i < MAX_RESSOURCE; i++) {
 
-                if(ressource[i].active !=0) {
+                if (ressource[i].active != 0) {
                     SDL_Rect rect_ressource = {ressource[i].x, ressource[i].y, 5, 5};
                     SDL_SetRenderDrawColor(ren, 50, 0, 200, 255);
                     SDL_RenderFillRect(ren, &rect_ressource);
                 }
             }
 
+            /* Déplacement + dessin des humains */
             for (int i = 0; i < MAX_HUMAIN; i++) {
 
-                if(humain[i].vivant != 0 ) {
+                if (humain[i].vivant == 1) {
+
+                    if (rand() % 4 == 0) {
+                        humain[i].x += humain[i].dx * humain[i].vitesse;
+                        humain[i].y += humain[i].dy * humain[i].vitesse;
+                    }
+
+                    if (rand() % 30 == 0) {
+                        humain[i].dx = rand() % 3 - 1;
+                        humain[i].dy = rand() % 3 - 1;
+                    }
+
+                    if (humain[i].x < 0) humain[i].x = 0;
+                    if (humain[i].x >= 900) humain[i].x = 899;
+                    if (humain[i].y < 0) humain[i].y = 0;
+                    if (humain[i].y >= 720) humain[i].y = 719;
+
+                    if (humain[i].pv <= 0) {
+                        humain[i].vivant = 0;
+                    }
 
                     SDL_Rect rect_humain = {humain[i].x, humain[i].y, 10, 10};
-                    SDL_SetRenderDrawColor(ren, 240, 220, 180, 255);  // couleur beige
+                    SDL_SetRenderDrawColor(ren, 240, 220, 180, 255);
                     SDL_RenderFillRect(ren, &rect_humain);
                 }
             }
@@ -268,8 +291,8 @@ int main(void)
 
     TTF_CloseFont(font_title);
     TTF_CloseFont(font_menu);
-    TTF_Quit();
 
+    TTF_Quit();
     IMG_Quit();
 
     SDL_DestroyRenderer(ren);
