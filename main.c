@@ -43,15 +43,18 @@ typedef struct {
 
     int vitesse;
     int robustesse;
+    int taille;
+    int experience;
+
+    int delai_reproduction;
 
     int vivant;
+
 } Individu;
-
-
 
 int main(void)
 {
-    srand(time(NULL));
+    srand(time(NULL));   // pour que chaque  execution doit differente
 
     /* 1. Initialisation SDL */
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
@@ -120,6 +123,8 @@ int main(void)
 
     virus.active = 0;  // pas de virus
 
+
+
     Herbe ressource[MAX_RESSOURCE];
     Individu humain[MAX_HUMAIN];
 
@@ -136,29 +141,40 @@ int main(void)
     }
 
     /* Création des humains de départ */
-    for(int i = 0 ; i < NB_HUMAIN_DEBUT ; i++) {
+     for(int i = 0 ; i < NB_HUMAIN_DEBUT ; i++){
+       
+        humain[i].x = rand() %900;
+        humain[i].y = rand() %700;
 
-        humain[i].x = rand() % 900;
-        humain[i].y = rand() % 700;
-
-        humain[i].dx = rand() % 3 - 1;
-        humain[i].dy = rand() % 3 - 1;
-
+        humain[i].dx = rand()%3 -1;
+        humain[i].dy = rand()%3 -1;
+        
         humain[i].vivant = 1;
         humain[i].age = 1;
+        humain[i].delai_reproduction = 0;
 
-        humain[i].pv_max = 10;   // AJOUT : sinon pv_max vaut n'importe quoi
+        humain[i].taille = rand()%2;
+     
+        if(humain[i].taille == 0) {
+            humain[i].pv_max = 10;
+            humain[i].robustesse = 1;      // petit  carre
+            humain[i].vitesse = 4;
+        }
+        else{
+            humain[i].pv_max = 15;                 // gros carre
+            humain[i].vitesse =3;
+            humain[i].robustesse = 2;
+        }
+
         humain[i].pv = humain[i].pv_max;
-
-        humain[i].robustesse = 1;
-        humain[i].vitesse = 4;
     }
-
     int mouseX = 0;
     int mouseY = 0;
 
      int virus_deja_apparut = 0;
     Uint32 dernier_temps_virus = SDL_GetTicks();
+
+    Uint32 dernier_temps_reproduction = SDL_GetTicks();
 
     while (running) {
 
@@ -302,6 +318,16 @@ int main(void)
                 virus_deja_apparut = 1;
             }
 
+             //==================timer temps de reproduction
+            if (SDL_GetTicks() - dernier_temps_reproduction >= 15000) {
+                for (int i = 0; i < MAX_HUMAIN; i++) {
+                    if (humain[i].vivant && humain[i].delai_reproduction > 0) {
+                        humain[i].delai_reproduction -= 1;  // permet de mettre un peux de temp avant de
+                    }                                        //se reproduire a nv
+                }
+                dernier_temps_reproduction = SDL_GetTicks();
+            }
+
              if(virus.active == 1) {
                 if(rand()%2 == 0) {  // utilise rand pour ralentire et etre fluide(eviter tremblement)
                     virus.x += virus.dx;
@@ -368,6 +394,60 @@ int main(void)
                         }
                     }
 
+                    // reproduction humain + humain seulement après les contaminations
+                    if (humain[i].age > 5 && humain[i].delai_reproduction == 0){   // condition de
+                                    
+                        int bebe_cree = 0;
+
+                        for(int j = 0; j < MAX_HUMAIN && bebe_cree == 0; j++) {
+                        
+                            if(humain[j].vivant == 1 &&
+                               i != j &&  // pour pas ce reproduir lui meme
+                               humain[j].age > 3 &&
+                               humain[j].delai_reproduction == 0){   // condition d'age
+
+                                if (humain[i].x < humain[j].x + 20 &&
+                                    humain[i].x + 20 > humain[j].x &&   //collision
+                                    humain[i].y < humain[j].y + 20 &&
+                                    humain[i].y + 20 > humain[j].y) {
+
+                                    for(int k = 0; k < MAX_HUMAIN; k++) {  // je parcour un AUTRE tableau avec de la place pour un autre bebe
+                                        if (humain[k].vivant == 0 ) {
+                                            humain[k].x = humain[i].x + 10;  // je fais spawn le bb a coté
+                                            humain[k].y = humain[i].y + 10;
+
+                                            humain[k].dx = rand()%3 - 1;
+                                            humain[k].dy = rand()%3 - 1;
+
+                                            humain[k].vivant = 1;  // j'initialise ces donne
+                                            humain[k].age = 1;
+
+                                            humain[k].vitesse = (humain[i].vitesse + humain[j].vitesse) / 2;
+                                            humain[k].robustesse = (humain[i].robustesse + humain[j].robustesse) / 2;  // je fais un melange genetique de ces deux parents
+                                        
+                                            humain[k].taille = rand()%2;
+                                        
+                                            if (humain[k].taille == 0) {
+                                                humain[k].pv_max = 10;
+                                            } else {
+                                                humain[k].pv_max = 15;
+                                            }
+
+                                            humain[k].pv = humain[k].pv_max;
+
+                                            humain[k].delai_reproduction = 5;
+                                            humain[i].delai_reproduction = 5;
+                                            humain[j].delai_reproduction = 5;
+
+                                            bebe_cree = 1;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                        // collision virus -> humain
                     if(virus.active == 1) {
                         if (humain[i].x < virus.x + 10 &&
@@ -381,7 +461,21 @@ int main(void)
                     }
 
                     /* Dessin humain */
-                    SDL_Rect rect_humain = {humain[i].x, humain[i].y, 10, 10};
+
+                    int a;
+                        int b;
+
+                        if(humain[i].taille == 0) {
+                            a = 7;
+                            b = 7;
+                        }               // dessiner de differente forme en fonction des states
+                        else{
+                            a = 14;
+                            b = 14;
+
+                        }
+
+                    SDL_Rect rect_humain = {humain[i].x, humain[i].y, a, b};   
                     SDL_SetRenderDrawColor(ren, 240, 220, 180, 255);
                     SDL_RenderFillRect(ren, &rect_humain);
 
