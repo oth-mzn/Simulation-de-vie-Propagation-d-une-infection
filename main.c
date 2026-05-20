@@ -10,6 +10,7 @@
 
 #define MAX_HUMAIN 200
 #define NB_HUMAIN_DEBUT 70
+
 #define MAX_RESSOURCE 200
 
 
@@ -18,6 +19,15 @@ typedef struct {
     int y;
     int active;
 } Herbe;
+
+typedef struct {
+    int x;
+    int y;
+
+    int dx;
+    int dy;
+    int active;
+} VIRUS;
 
 
 typedef struct {
@@ -36,6 +46,7 @@ typedef struct {
 
     int vivant;
 } Individu;
+
 
 
 int main(void)
@@ -99,6 +110,16 @@ int main(void)
     int ecran = 0;
     SDL_Event event;
 
+
+    VIRUS virus;           // initialiser virus
+    virus.x = rand() %900;
+    virus.y = rand() %700;
+
+    virus.dx = rand()%3 -1;
+    virus.dy = rand()%3 -1;
+
+    virus.active = 0;  // pas de virus
+
     Herbe ressource[MAX_RESSOURCE];
     Individu humain[MAX_HUMAIN];
 
@@ -135,6 +156,9 @@ int main(void)
 
     int mouseX = 0;
     int mouseY = 0;
+
+     int virus_deja_apparut = 0;
+    Uint32 dernier_temps_virus = SDL_GetTicks();
 
     while (running) {
 
@@ -260,7 +284,7 @@ int main(void)
                 }
             }
 
-            /* Timer PV */
+           //==================== /* Timer PV */
             if (SDL_GetTicks() - dernier_temps_pv >= 15000) {
                 for (int i = 0; i < MAX_HUMAIN; i++) {
                     if (humain[i].vivant) {
@@ -271,6 +295,30 @@ int main(void)
 
                 dernier_temps_pv = SDL_GetTicks();
             }
+
+             //==============Gestion timer virus===========
+            if (virus_deja_apparut == 0 && SDL_GetTicks() - dernier_temps_virus >= 3000) {  // au bout de 2 sec il apparait
+                virus.active = 1;
+                virus_deja_apparut = 1;
+            }
+
+             if(virus.active == 1) {
+                if(rand()%2 == 0) {  // utilise rand pour ralentire et etre fluide(eviter tremblement)
+                    virus.x += virus.dx;
+                    virus.y += virus.dy;
+                } 
+                
+                if (rand() % 50 == 0) {    // changer sa direction de temps en temps pour etre encore plus fluide
+                    virus.dx = rand()%3 - 1;
+                    virus.dy = rand()%3 - 1;
+                }      
+
+                if (virus.x < 0) virus.x = 0;
+                if (virus.x >= 900) virus.x = 899;    //empecher les virus de deborder de la fenetre grise
+                if (virus.y < 0) virus.y = 0;
+                if (virus.y >= 720) virus.y = 719;
+            }
+
 
             /* Déplacement + collision + dessin des humains */
             for (int i = 0; i < MAX_HUMAIN; i++) {
@@ -320,6 +368,18 @@ int main(void)
                         }
                     }
 
+                       // collision virus -> humain
+                    if(virus.active == 1) {
+                        if (humain[i].x < virus.x + 10 &&
+                            humain[i].x + 10 > virus.x &&   // collision entre virus et humain
+                            humain[i].y < virus.y + 10 &&  // 
+                            humain[i].y + 10 > virus.y) {
+
+                            virus.active = 0;  // le virus disparait
+
+                        }
+                    }
+
                     /* Dessin humain */
                     SDL_Rect rect_humain = {humain[i].x, humain[i].y, 10, 10};
                     SDL_SetRenderDrawColor(ren, 240, 220, 180, 255);
@@ -353,6 +413,13 @@ int main(void)
                         SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
                     }
                 }
+            }
+
+             // dessin virus
+            if(virus.active == 1) {   // si le virus est active je le dessine a l'ecran
+                SDL_Rect rect_virus = {virus.x, virus.y, 10, 10};
+                SDL_SetRenderDrawColor(ren, 255, 0, 0, 255);
+                SDL_RenderFillRect(ren, &rect_virus);
             }
         }
 
