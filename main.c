@@ -11,6 +11,8 @@
 #define MAX_HUMAIN 200
 #define NB_HUMAIN_DEBUT 70
 
+#define MAX_ZOMBIE 200
+
 #define MAX_RESSOURCE 200
 
 
@@ -51,6 +53,60 @@ typedef struct {
     int vivant;
 
 } Individu;
+
+
+
+typedef struct {
+    int x;
+    int y;
+
+    int dx;
+    int dy;
+
+    int pv;
+    int pv_max;
+    int age;
+
+    int vitesse;
+    int robustesse;
+    int taille;
+
+    int delai_reproduction;
+
+    int vivant;
+
+    int immortel;
+
+} Zombie;
+
+
+void transformer_en_zombi(Individu humain[], Zombie zombi[], int i) {
+
+    int x = humain[i].x;            // enregistre les coordone de l'ancien humain
+    int y = humain[i].y;
+
+    humain[i].vivant = 0; // on enlève l'humain
+
+    for (int k = 0; k < MAX_ZOMBIE; k++) {     //on parcourt la boucle  
+        if (zombi[k].vivant == 0) {    // si on a une place de libre
+            zombi[k].x = x;
+            zombi[k].y = y;           // on copie les coordonée
+            zombi[k].vivant = 1;
+
+            zombi[k].dx = rand()%3 - 1;
+            zombi[k].dy = rand()%3 - 1;
+
+            zombi[k].vitesse = 2;             // nouveau stats
+            zombi[k].robustesse = 1;
+            zombi[k].immortel = 1;
+
+            break;
+        }
+    }
+}
+
+
+
 
 int main(void)
 {
@@ -127,6 +183,7 @@ int main(void)
 
     Herbe ressource[MAX_RESSOURCE];
     Individu humain[MAX_HUMAIN];
+    Zombie zombi[MAX_ZOMBIE];
 
     /* Initialisation des ressources */
     for(int i = 0 ; i < MAX_RESSOURCE ; i++) {
@@ -139,6 +196,12 @@ int main(void)
     for(int i = 0 ; i < MAX_HUMAIN ; i++) {
         humain[i].vivant = 0;
     }
+
+    for (int i = 0; i < MAX_ZOMBIE; i++) {
+        zombi[i].vivant = 0;          //pareil toutes les place sont init a 0
+    }
+
+
 
     /* Création des humains de départ */
      for(int i = 0 ; i < NB_HUMAIN_DEBUT ; i++){
@@ -277,6 +340,30 @@ int main(void)
 
         else if (ecran == 1) {
 
+            int nb_humains = 0;
+
+            for (int i = 0; i < MAX_HUMAIN; i++) {
+                if (humain[i].vivant) {            // compteur de humains
+                    nb_humains++;
+                }
+            }
+
+            int nb_zombi = 0;
+
+            for (int i = 0; i < MAX_ZOMBIE; i++) {
+                if (zombi[i].vivant) {            // compteur de zombi
+                    nb_zombi++;
+                }
+            }
+
+            int nb_ressource = 0;
+
+            for (int i = 0; i < MAX_RESSOURCE; i++) {
+                if (ressource[i].active) {
+                    nb_ressource++;            // compteur de ressources
+                }
+            }
+
             SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
             SDL_RenderClear(ren);
 
@@ -345,6 +432,52 @@ int main(void)
                 if (virus.y >= 720) virus.y = 719;
             }
 
+            // déplacement des zombies AVANT les collisions
+            for(int i = 0; i < MAX_ZOMBIE; i++) {
+            if(zombi[i].vivant == 1) {
+
+                    int cible = -1;
+                    int plus_court = 999999;
+
+                    // chercher l'humain le plus proche
+                    for (int j = 0; j < MAX_HUMAIN /2 ; j++) {   // pour chaque humain
+                        if (humain[j].vivant) {
+
+                            int dx = humain[j].x - zombi[i].x;
+                            int dy = humain[j].y - zombi[i].y;
+
+                            int distance = dx*dx + dy*dy; // distance sans sqrt
+
+                            if (distance < plus_court) {
+                                plus_court = distance;
+                                cible = j;
+                            }
+                        }
+                    }
+
+                    // aller vers lui
+                    if (cible != -1 && rand()%100 < 20) {
+
+                        if (humain[cible].x > zombi[i].x)
+                            zombi[i].x += zombi[i].vitesse;
+
+                        if (humain[cible].x < zombi[i].x)
+                            zombi[i].x -= zombi[i].vitesse;
+
+                        if (humain[cible].y > zombi[i].y)
+                            zombi[i].y += zombi[i].vitesse;
+
+                        if (humain[cible].y < zombi[i].y)
+                            zombi[i].y -= zombi[i].vitesse;
+                    }
+
+                    if (zombi[i].x < 0) zombi[i].x = 0;
+                    if (zombi[i].x >= 900) zombi[i].x = 899;
+                    if (zombi[i].y < 0) zombi[i].y = 0;
+                    if (zombi[i].y >= 720) zombi[i].y = 719;
+                }
+            }
+
 
             /* Déplacement + collision + dessin des humains */
             for (int i = 0; i < MAX_HUMAIN; i++) {
@@ -392,6 +525,49 @@ int main(void)
                                 humain[i].pv = humain[i].pv_max;
                             }
                         }
+                    }
+
+
+                       // collision virus -> humain
+                    if(virus.active == 1) {
+                        if (humain[i].x < virus.x + 10 &&
+                            humain[i].x + 10 > virus.x &&   // collision entre virus et humain
+                            humain[i].y < virus.y + 10 &&  // 
+                            humain[i].y + 10 > virus.y) {
+
+                            virus.active = 0;  // le virus disparait
+                             transformer_en_zombi(humain, zombi, i);
+
+                            continue; // l'humain est devenu zombie donc il ne peut pas se reproduire
+
+                        }
+                    }
+
+                    // collision zombie -> humain
+                    // IMPORTANT : avant reproduction
+                    for(int l = 0; l < MAX_ZOMBIE; l++) {
+                        if (zombi[l].vivant == 1) {
+
+                            if (humain[i].x < zombi[l].x + 10 &&
+                                humain[i].x + 10 > zombi[l].x &&
+                                humain[i].y < zombi[l].y + 10 &&
+                                humain[i].y + 10 > zombi[l].y) {
+
+                                if(humain[i].robustesse > zombi[l].robustesse && humain[i].age > 3) {
+                                    zombi[l].vivant = 0; 
+                                    humain[i].robustesse--;
+                                }
+                                else {
+                                     transformer_en_zombi(humain, zombi, i);  // infecte uniquement si l'humain est faible   
+                                }
+
+                                break;
+                            }
+                        }
+                    }
+
+                    if (humain[i].vivant == 0) {
+                        continue; // l'humain vient d'être transformé donc stop
                     }
 
                     // reproduction humain + humain seulement après les contaminations
@@ -447,18 +623,14 @@ int main(void)
                             }
                         }
                     }
+                }
 
-                       // collision virus -> humain
-                    if(virus.active == 1) {
-                        if (humain[i].x < virus.x + 10 &&
-                            humain[i].x + 10 > virus.x &&   // collision entre virus et humain
-                            humain[i].y < virus.y + 10 &&  // 
-                            humain[i].y + 10 > virus.y) {
 
-                            virus.active = 0;  // le virus disparait
+            }
 
-                        }
-                    }
+            for (int i = 0; i < MAX_HUMAIN; i++) {
+
+            if(humain[i].vivant != 0 ) {
 
                     /* Dessin humain */
 
@@ -507,6 +679,17 @@ int main(void)
                         SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
                     }
                 }
+            }
+
+            // dessin zombies
+            for(int i = 0; i < MAX_ZOMBIE; i++) {
+                if(zombi[i].vivant == 1) {       // si il y a une zombi dans le tableau, j'en dessine un a l'ecran
+                    SDL_Rect rect_zombi = {zombi[i].x, zombi[i].y, 10, 10};
+                    SDL_SetRenderDrawColor(ren, 0, 255, 0, 255);  //couleur vert
+                    SDL_RenderFillRect(ren, &rect_zombi);
+
+                }
+
             }
 
              // dessin virus
