@@ -372,10 +372,57 @@ int main(void)
             SDL_SetRenderDrawColor(ren, 40, 40, 40, 255);
             SDL_RenderFillRect(ren, &rect);
 
-            /* Panneau droit */
+           //===============dessiner l'interface droit=================/
+
             SDL_Rect rect_droit = {900, 0, 380, 720};
             SDL_SetRenderDrawColor(ren, 100, 120, 130, 255);
             SDL_RenderFillRect(ren, &rect_droit);
+
+            // ligne separation simulation / panneau droit
+            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+            SDL_RenderDrawLine(ren, 900, 0, 900, 720);
+
+            // lignes de separation sections
+            SDL_RenderDrawLine(ren, 900, 240, 1280, 240);
+            SDL_RenderDrawLine(ren, 900, 480, 1280, 480);
+
+            SDL_Color blanc = {255, 255, 255, 255};
+
+            //============= SECTION 1 : STATS + TEMPS =============
+            
+
+            // humains
+            char texte_humain[50];
+            sprintf(texte_humain, "Humains : %d", nb_humains);
+            SDL_Color beige = {240, 220, 180, 255};
+            SDL_Surface *surf_humain = TTF_RenderUTF8_Blended(font_menu, texte_humain, beige);
+            SDL_Texture *tex_humain = SDL_CreateTextureFromSurface(ren, surf_humain);
+            SDL_Rect dst_humain = {910, 50, 250, 40};
+            SDL_RenderCopy(ren, tex_humain, NULL, &dst_humain);
+            SDL_FreeSurface(surf_humain);
+            SDL_DestroyTexture(tex_humain);
+
+            // ressources
+            char texte_ressource[50];
+            sprintf(texte_ressource, "Ressources : %d", nb_ressource);
+            SDL_Color bleu = {50, 0, 200, 255};
+            SDL_Surface *surf_ressource = TTF_RenderUTF8_Blended(font_menu, texte_ressource, bleu);
+            SDL_Texture *tex_ressource = SDL_CreateTextureFromSurface(ren, surf_ressource);
+            SDL_Rect dst_ressource = {910, 110, 250, 40};
+            SDL_RenderCopy(ren, tex_ressource, NULL, &dst_ressource);
+            SDL_FreeSurface(surf_ressource);
+            SDL_DestroyTexture(tex_ressource);
+
+            // zombis
+            char texte_zombi[50];
+            sprintf(texte_zombi, "Zombies : %d", nb_zombi);
+            SDL_Color vert = {0, 255, 0, 255};
+            SDL_Surface *surf_zombi = TTF_RenderUTF8_Blended(font_menu, texte_zombi, vert);
+            SDL_Texture *tex_zombi = SDL_CreateTextureFromSurface(ren, surf_zombi);
+            SDL_Rect dst_zombi = {910, 170, 250, 40};
+            SDL_RenderCopy(ren, tex_zombi, NULL, &dst_zombi);
+            SDL_FreeSurface(surf_zombi);
+            SDL_DestroyTexture(tex_zombi);
 
             /* Dessin des ressources */
             for (int i = 0; i < MAX_RESSOURCE; i++) {
@@ -651,16 +698,16 @@ int main(void)
                     SDL_SetRenderDrawColor(ren, 240, 220, 180, 255);
                     SDL_RenderFillRect(ren, &rect_humain);
 
-                    /* Passer la souris par dessus un humain */
                     if (mouseX >= humain[i].x - 30 && mouseX <= humain[i].x + 30 &&
-                        mouseY >= humain[i].y - 30 && mouseY <= humain[i].y + 30) {
+                        mouseY >= humain[i].y  - 30 && mouseY <= humain[i].y + 30) {   // plus 30 et -30 pour detecter quand la souris est autour du carré (plus fluide)
 
-                        SDL_Rect info = {humain[i].x + 10, humain[i].y - 10, 300, 150};
+                        SDL_Rect info = {humain[i].x + 10, humain[i].y - 10,300, 150};
 
                         SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
                         SDL_SetRenderDrawColor(ren, 128, 128, 128, 180);
                         SDL_RenderFillRect(ren, &info);
-
+                     
+                        // afficher le texte PV ET AGE
                         char texte1[50];
                         sprintf(texte1, "PV: %d      Age: %d", humain[i].pv, humain[i].age);
 
@@ -675,8 +722,36 @@ int main(void)
 
                         SDL_FreeSurface(surf1);
                         SDL_DestroyTexture(tex1);
+                        
+                        // afficher texte vitesse et robustesse
+                        char texte2[50];
+                        sprintf(texte2, "Vitesse: %d      Robustesse: %d", humain[i].vitesse, humain[i].robustesse);
 
-                        SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+                        SDL_Surface *surf2 = TTF_RenderUTF8_Blended(font_menu, texte2, noir);
+                        SDL_Texture *tex2 = SDL_CreateTextureFromSurface(ren, surf2);
+
+                        SDL_Rect dst2 = {info.x + 5, info.y + 35, 200, 30};
+
+                        SDL_RenderCopy(ren, tex2, NULL, &dst2);
+
+                        SDL_FreeSurface(surf2);
+                        SDL_DestroyTexture(tex2);
+
+                         // afficher texte ETAT de l'individu
+                        char texte3[50];
+                        sprintf(texte3, "Etat : sain ");
+
+                        SDL_Surface *surf3 = TTF_RenderUTF8_Blended(font_menu, texte3, noir);
+                        SDL_Texture *tex3 = SDL_CreateTextureFromSurface(ren, surf3);
+
+                        SDL_Rect dst3 = {info.x + 5, info.y + 65, 200, 30};
+
+                        SDL_RenderCopy(ren, tex3, NULL, &dst3);
+
+                        SDL_FreeSurface(surf3);
+                        SDL_DestroyTexture(tex3);
+
+                        SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE); // remettre tous en opaque
                     }
                 }
             }
@@ -687,6 +762,64 @@ int main(void)
                     SDL_Rect rect_zombi = {zombi[i].x, zombi[i].y, 10, 10};
                     SDL_SetRenderDrawColor(ren, 0, 255, 0, 255);  //couleur vert
                     SDL_RenderFillRect(ren, &rect_zombi);
+
+
+                    //=========== passer la souris sur un zombi=============
+                     if (mouseX >= zombi[i].x - 30 && mouseX <= zombi[i].x + 30 &&
+                        mouseY >= zombi[i].y  - 30 && mouseY <= zombi[i].y + 30) {   // plus 30 et -30 pour detecter quand la souris est autour du carré (plus fluide)
+
+                        SDL_Rect info = {zombi[i].x + 10, zombi[i].y - 10,300, 150};
+
+                        SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                        SDL_SetRenderDrawColor(ren, 0, 255, 128, 180);
+                        SDL_RenderFillRect(ren, &info);
+                     
+                        // afficher le texte PV ET AGE
+                        char texte1[50];
+                        sprintf(texte1, "PV: %d      Age: %d", zombi[i].pv, zombi[i].age);
+
+                        SDL_Color noir = {0, 0, 0, 255};
+
+                        SDL_Surface *surf1 = TTF_RenderUTF8_Blended(font_menu, texte1, noir);
+                        SDL_Texture *tex1 = SDL_CreateTextureFromSurface(ren, surf1);
+
+                        SDL_Rect dst1 = {info.x + 5, info.y + 5, 200, 30};
+
+                        SDL_RenderCopy(ren, tex1, NULL, &dst1);
+
+                        SDL_FreeSurface(surf1);
+                        SDL_DestroyTexture(tex1);
+                        
+                        // afficher texte vitesse et robustesse
+                        char texte2[50];
+                        sprintf(texte2, "Vitesse: %d      Robustesse: %d", zombi[i].vitesse, zombi[i].robustesse);
+
+                        SDL_Surface *surf2 = TTF_RenderUTF8_Blended(font_menu, texte2, noir);
+                        SDL_Texture *tex2 = SDL_CreateTextureFromSurface(ren, surf2);
+
+                        SDL_Rect dst2 = {info.x + 5, info.y + 35, 200, 30};
+
+                        SDL_RenderCopy(ren, tex2, NULL, &dst2);
+
+                        SDL_FreeSurface(surf2);
+                        SDL_DestroyTexture(tex2);
+
+                         // afficher texte ETAT de l'individu
+                        char texte3[50];
+                        sprintf(texte3, "Etat : Infecté ");
+
+                        SDL_Surface *surf3 = TTF_RenderUTF8_Blended(font_menu, texte3, noir);
+                        SDL_Texture *tex3 = SDL_CreateTextureFromSurface(ren, surf3);
+
+                        SDL_Rect dst3 = {info.x + 5, info.y + 65, 200, 30};
+
+                        SDL_RenderCopy(ren, tex3, NULL, &dst3);
+
+                        SDL_FreeSurface(surf3);
+                        SDL_DestroyTexture(tex3);
+
+                        SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE); // remettre tous en opaque
+                    }
 
                 }
 
