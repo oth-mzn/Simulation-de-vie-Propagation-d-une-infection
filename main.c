@@ -8,7 +8,11 @@
 
 #define LARGEUR 900
 #define HAUTEUR 720
-#define MAX_RESSOURCE 200
+
+#define MAX_RESSOURCE 300
+#define MAX_RESSOURCE_FACILE 400
+#define MAX_RESSOURCE_DIFFICILE 200
+#define MAX_RESSOURCE_NORMALE 300
 
 #define MAX_HUMAIN 200
 #define NB_HUMAIN_DEBUT 70
@@ -20,8 +24,9 @@ int DELAI_MS = 30;
 float vitesse_simulation = 1.0;
 int simulation_finie = 0;
 int confirmation_quitter = 0;
-
-
+int niveau = 0; // 0 = facile, 1 = normal, 2 = difficile
+int nb_ressources_depart = 180;
+int nb_humains_depart = 70;
 
 typedef struct {
     int x;
@@ -86,6 +91,7 @@ typedef struct {
 
 } Zombie;
 
+
 //============fonction========
 
 void transformer_en_zombi(Individu humain[], Zombie zombi[], int i) {
@@ -120,7 +126,7 @@ void reset_simulation(Individu humain[], Zombie zombi[], Herbe ressource[], VIRU
         humain[i].vivant = 0;
     }
 
-    for (int i = 0; i < NB_HUMAIN_DEBUT; i++) {
+    for (int i = 0; i < nb_humains_depart; i++) {
         humain[i].x = rand() % 900;
         humain[i].y = rand() % 700;
         humain[i].dx = rand()%3 - 1;
@@ -131,15 +137,44 @@ void reset_simulation(Individu humain[], Zombie zombi[], Herbe ressource[], VIRU
         humain[i].taille = rand()%2;
 
         if (humain[i].taille == 0) {
-            humain[i].pv_max = 10;
-            humain[i].robustesse = 1;
-            humain[i].vitesse = 4;
-        } else {
-            humain[i].pv_max = 15;
-            humain[i].vitesse = 3;
-            humain[i].robustesse = 2;
-        }
-        humain[i].pv = humain[i].pv_max;
+
+    if (niveau == 0) {        // facile
+        humain[i].pv_max = 15;
+        humain[i].vitesse = 5;
+        humain[i].robustesse = 2;
+    }
+    else if (niveau == 1) {   // normal
+        humain[i].pv_max = 10;
+        humain[i].vitesse = 4;
+        humain[i].robustesse = 1;
+    }
+    else  if(niveau == 2 ){                    // difficile
+        humain[i].pv_max = 6;
+        humain[i].vitesse = 3;
+        humain[i].robustesse = 1;
+    }
+
+} else {
+
+    if (niveau == 0) {        // facile
+        humain[i].pv_max = 20;
+        humain[i].vitesse = 4;
+        humain[i].robustesse = 3;
+    }
+    else if (niveau == 1) {   // normal
+        humain[i].pv_max = 15;
+        humain[i].vitesse = 3;
+        humain[i].robustesse = 2;
+    }
+    else if (niveau == 2) {                    // difficile
+        humain[i].pv_max = 10;
+        humain[i].vitesse = 2;
+        humain[i].robustesse = 1;
+    }
+
+}
+
+humain[i].pv = humain[i].pv_max;
     }
 
     for (int i = 0; i < MAX_ZOMBIE; i++) {
@@ -147,6 +182,9 @@ void reset_simulation(Individu humain[], Zombie zombi[], Herbe ressource[], VIRU
     }
 
     for (int i = 0; i < MAX_RESSOURCE; i++) {
+        ressource[i].active = 0;
+    }
+        for (int i = 0; i < nb_ressources_depart; i++) {
         ressource[i].x = rand() % 900;
         ressource[i].y = rand() % 700;
         ressource[i].active = 1;
@@ -162,6 +200,7 @@ void reset_simulation(Individu humain[], Zombie zombi[], Herbe ressource[], VIRU
     *dernier_temps_virus = SDL_GetTicks();  // repart le timer du virus
     *annee = 1;
 }
+
 
 
 int main(void)
@@ -237,6 +276,8 @@ int main(void)
         }
 
         
+
+
     /* 3. Charger police (UNE SEULE FOIS) */
     TTF_Font *font_title = TTF_OpenFont("/usr/share/fonts/truetype/inconsolata/Inconsolata.otf", 130);
     TTF_Font *font_menu = TTF_OpenFont("/usr/share/fonts/truetype/inconsolata/Inconsolata.otf", 80);
@@ -256,12 +297,18 @@ int main(void)
     SDL_Event event;
 
     //=====initalisation des ressources
-
+    
     Herbe ressource[MAX_RESSOURCE];
+    // on désactive toutes les ressources
     for(int i = 0 ; i < MAX_RESSOURCE ; i++){
-        ressource[i].x = rand() %900;          // faire spawn aleatoirement des ressource
-        ressource[i].y = rand() %700;
-        ressource[i].active = 1;  // peut etre manger , sinon =0
+        ressource[i].active = 0;
+    }
+
+    // on active seulement le nombre voulu au départ
+    for(int i = 0 ; i < nb_ressources_depart ; i++){      //parcourt seulement les ressource qu'ona en fct du niveau
+        ressource[i].x = rand() % 900;
+        ressource[i].y = rand() % 700;
+        ressource[i].active = 1;   // peut etre manger 
     }
 
     VIRUS virus;
@@ -284,7 +331,7 @@ int main(void)
         zombi[i].vivant = 0;          //pareil toutes les place sont init a 0
     }
 
-    for(int i = 0 ; i < NB_HUMAIN_DEBUT ; i++){
+    for(int i = 0 ; i < nb_humains_depart; i++){
        
         humain[i].x = rand() %900;
         humain[i].y = rand() %700;
@@ -298,18 +345,45 @@ int main(void)
 
         humain[i].taille = rand()%2;
      
-        if(humain[i].taille == 0) {
-            humain[i].pv_max = 10;
-            humain[i].robustesse = 1;      // petit  carre
-            humain[i].vitesse = 4;
-        }
-        else{
-            humain[i].pv_max = 15;                 // gros carre
-            humain[i].vitesse =3;
+        if (humain[i].taille == 0) {
+
+        if (niveau == 0) {        // facile
+            humain[i].pv_max = 15;
+            humain[i].vitesse = 5;
             humain[i].robustesse = 2;
         }
+        else if (niveau == 1) {   // normal
+            humain[i].pv_max = 10;
+            humain[i].vitesse = 4;
+            humain[i].robustesse = 1;
+        }
+        else {                    // difficile
+            humain[i].pv_max = 6;
+            humain[i].vitesse = 3;
+            humain[i].robustesse = 1;
+        }
 
-        humain[i].pv = humain[i].pv_max;
+    } else {
+
+        if (niveau == 0) {        // facile
+            humain[i].pv_max = 20;
+            humain[i].vitesse = 4;
+            humain[i].robustesse = 3;
+        }
+        else if (niveau == 1) {   // normal
+            humain[i].pv_max = 15;
+            humain[i].vitesse = 3;
+            humain[i].robustesse = 2;
+        }
+        else {                    // difficile
+            humain[i].pv_max = 10;
+            humain[i].vitesse = 2;
+            humain[i].robustesse = 1;
+        }
+
+    }
+
+    humain[i].pv = humain[i].pv_max;
     }
 
     
@@ -323,11 +397,54 @@ Uint32 dernier_temps_annee = SDL_GetTicks();
 Uint32 dernier_temps_virus = SDL_GetTicks();
 
 int annee = 1;
+
+
 int virus_deja_apparut = 0;
+int delai_virus;
+
+if (niveau == 0) {
+    delai_virus = 12000;
+}
+else if (niveau == 1) {
+    delai_virus = 6000;
+}
+else {
+    delai_virus = 3000;
+}
+ 
+ int delai_ressource;   // plus le niveau est facile plus il y a des ressources
+
+if (niveau == 0) {
+    delai_ressource = 2000;
+}
+else if (niveau == 1) {
+    delai_ressource = 3000;
+}
+else {
+    delai_ressource = 4000;
+}
+
+int portee_chasse;
+
+if (niveau == 0) {
+    portee_chasse = MAX_HUMAIN / 4;       // le zombie concerne regarde que 1 /4 du tableau
+}
+else if (niveau == 1) {
+    portee_chasse = MAX_HUMAIN / 2;           // la moitieé
+}
+else {
+    portee_chasse = MAX_HUMAIN;           // tous le tableau
+}
+
+
+
+
 int frame_intro = 0;
 int avancer_frame = 0;
 Uint32 dernier_changement_intro = SDL_GetTicks();
 int delai_intro = 3000;
+
+
 
     
 
@@ -370,10 +487,9 @@ int delai_intro = 3000;
             DELAI_MS = 30 / vitesse_simulation;
         }
 
-
-             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_SPACE) {
+        if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_SPACE) {
         pause = !pause;
-        } 
+        }   
 
 
             if (event.type == SDL_QUIT){
@@ -435,24 +551,62 @@ int delai_intro = 3000;
                 pause = 0;   // remettre la simulation en marche
             }
                 
-            if(ecran == 0) {
-                if (event.type == SDL_MOUSEBUTTONDOWN) {
+                if (ecran == 0 && event.type == SDL_MOUSEBUTTONDOWN) {
+ 
+
                 int x = 120;
                 int y = 300;
                 int w, h;
 
                 TTF_SizeUTF8(font_menu, "LANCER", &w, &h);
-                 x = 640 - w / 2;
-                 y = 260;
+                x = 640 - w / 2;
+                y = 260;
 
                 if (mouseX >= x && mouseX <= x + w &&
                     mouseY >= y && mouseY <= y + h) {
+
+                    vitesse_simulation = 1.0;
+                    DELAI_MS = 30;
+
+                    if (niveau == 0) {            // gerer les niveaux
+                        delai_virus = 12000;
+                        delai_ressource = 1000;
+                        portee_chasse = MAX_HUMAIN / 4;
+                        nb_ressources_depart = 300;
+                        nb_humains_depart = 90;
+                    }
+                    else if (niveau == 1) {
+                        delai_virus = 6000;
+                        delai_ressource = 1000;
+                        portee_chasse = MAX_HUMAIN / 2;
+                        nb_ressources_depart = 200;
+                        nb_humains_depart = 70;
+                    }
+                    else {
+                        delai_virus = 3000;
+                        delai_ressource = 2000;
+                        portee_chasse = MAX_HUMAIN;
+                        nb_ressources_depart = 100;
+                        nb_humains_depart = 50;
+                    }
+
+                    reset_simulation(humain, zombi, ressource, &virus,
+                                    &annee, &virus_deja_apparut, &dernier_temps_virus);
+
                     ecran = 1;
                     frame_intro = 0;
                     dernier_changement_intro = SDL_GetTicks();
                     simulation_finie = 0;
 
-                    Mix_HaltMusic();                    // arreter la music quand je lance la simulation
+                    dernier_temps_pv = SDL_GetTicks();
+                    dernier_temps_age = SDL_GetTicks();
+                    dernier_temps_reproduction = SDL_GetTicks();
+                    dernier_temps_ressource = SDL_GetTicks();
+                    dernier_temps_ressource_spawn = SDL_GetTicks();
+                    dernier_temps_annee = SDL_GetTicks();
+                    dernier_temps_virus = SDL_GetTicks();
+
+                    Mix_HaltMusic();
                 }
 
 
@@ -475,8 +629,22 @@ int delai_intro = 3000;
                     running = 0;
                 }
                 
-               }
+               
             }
+            //===========gestion des evenement dans le menu parametre====
+
+                   else  if (ecran == 2 && event.type == SDL_MOUSEBUTTONDOWN) {
+
+        if (mouseX >= 240 && mouseX <= 460 && mouseY >= 230 && mouseY <= 530) {
+        niveau = 0;
+         }
+        if (mouseX >= 510 && mouseX <= 730 && mouseY >= 230 && mouseY <= 530) {
+            niveau = 1;
+        }
+        if (mouseX >= 780 && mouseX <= 1000 && mouseY >= 230 && mouseY <= 530) {
+            niveau = 2;
+        }
+        }
         }
 
         if (ecran == 0) {
@@ -573,12 +741,11 @@ int delai_intro = 3000;
             dernier_temps_virus = SDL_GetTicks(); 
              }
         }
-        
 
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
     SDL_RenderClear(ren);
-    SDL_Rect dst_intro = {190, 75, 910, 575};
 
+    SDL_Rect dst_intro = {190, 75, 910, 575};
 
     if (frame_intro < NB_IMAGES_INTRO) {
         SDL_RenderCopy(ren, intro[frame_intro], NULL, &dst_intro);
@@ -590,6 +757,21 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
 
 
             //===============dessiner l'interface droit=================/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             int nb_humains = 0;
 
@@ -736,6 +918,7 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
             }
 
 
+
             //============dessiner ressources======//
             
             for (int i = 0; i < MAX_RESSOURCE; i++) {
@@ -746,13 +929,14 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
                     SDL_RenderFillRect(ren, &rect_ressource);
                 }
 
-                // ligne separation simulation / panneau droit
+            }
+
+            // ligne separation simulation / panneau droit
                 SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
                 SDL_RenderDrawLine(ren, 900, 0, 900, 720);
-            }
             
             //==============Gestion timer virus===========
-            if (virus_deja_apparut == 0 && SDL_GetTicks() - dernier_temps_virus >= 3000) {  // au bout de 2 sec il apparait
+            if (virus_deja_apparut == 0 && SDL_GetTicks() - dernier_temps_virus >= delai_virus) {  // au bout d'un certain temp il spawn
                 virus.active = 1;
                 virus_deja_apparut = 1;
             }
@@ -769,11 +953,20 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
 
             // ========déplacement du virus AVANT les collisions
             if(virus.active == 1) {
+
+                int boost_deplacement = vitesse_simulation / 2;
+
+                    if (boost_deplacement < 1) {
+                        boost_deplacement = 1;
+                    }
+
+
                 if(rand()%2 == 0) {  // utilise rand pour ralentire et etre fluide(eviter tremblement)
-                    virus.x += virus.dx;
-                    virus.y += virus.dy;
+                    virus.x += virus.dx*boost_deplacement;
+                    virus.y += virus.dy*boost_deplacement;
                 } 
-                
+
+                    
                 if (rand() % 50 == 0) {
                     virus.dx = rand()%3 - 1;
                     virus.dy = rand()%3 - 1;
@@ -793,8 +986,8 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
                     int plus_court = 999999;
 
                     // chercher l'humain le plus proche
-                    for (int j = 0; j < MAX_HUMAIN /2 ; j++) {   // pour chaque humain
-                        if (humain[j].vivant) {
+                    for (int j = 0; j < portee_chasse ; j++) {   // pour chaque humain. je divise par un nombre pour diviser le tableau et gerer a chaque fois si 
+                        if (humain[j].vivant) {                                         // ils chassent plus ou moins d'humains
 
                             int dx = humain[j].x - zombi[i].x;
                             int dy = humain[j].y - zombi[i].y;
@@ -815,8 +1008,7 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
                          }
 
                     // aller vers lui
-                    if (cible != -1 && rand()%100 < 20) {
-
+                     if (cible != -1 && rand()%100 < 20) {
                         if (humain[cible].x > zombi[i].x)
                             zombi[i].x += zombi[i].vitesse * boost_deplacement;
 
@@ -839,8 +1031,16 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
             //==============gestion timer pv(simuler la faim=========)
             if (SDL_GetTicks() - dernier_temps_pv >= 15000 / vitesse_simulation) {
                 for (int i = 0; i < MAX_HUMAIN; i++) {
-                    if (humain[i].vivant) {
-                        humain[i].pv -= 1; //tt les 10 sec il perd -1pv
+                    if (humain[i].vivant ) {
+                     if (niveau == 0) {
+                        humain[i].pv -= 1; // facile
+                    }
+                    else if (niveau == 1) {
+                        humain[i].pv -= 1; // normal
+                    }
+                    else if (niveau == 2) {
+                        humain[i].pv -= 2; // difficile
+                    }
                     }
                 }
                 dernier_temps_pv = SDL_GetTicks();
@@ -871,7 +1071,7 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
             }
 
                         //==============gestion timer ressource (reapparition=========)
-            if (SDL_GetTicks() - dernier_temps_ressource_spawn >= 15000 / vitesse_simulation) {
+            if (SDL_GetTicks() - dernier_temps_ressource_spawn >= delai_ressource / vitesse_simulation) {
                 for (int i = 0; i < MAX_RESSOURCE; i++) {
                     if (ressource[i].active == 0) {
                         ressource[i].x = rand() %900;
@@ -884,38 +1084,79 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
             }
 
             
-            for (int i = 0; i < MAX_HUMAIN; i++) { 
+            for (int i = 0; i < MAX_HUMAIN; i++) {    
 
                 if (humain[i].vivant == 1) {
 
                     // déplacement humain
                     int boost_deplacement = vitesse_simulation / 2;
 
-                    if (boost_deplacement < 1) {
-                        boost_deplacement = 1;
-}
+                if (boost_deplacement < 1) {
+                    boost_deplacement = 1;
+                }
 
-                    if(rand()%4 == 0) {
-                    humain[i].x += humain[i].dx * humain[i].vitesse * boost_deplacement;
-                    humain[i].y += humain[i].dy * humain[i].vitesse * boost_deplacement;
-}
-                    if (rand() % 30 == 0) {
-                        humain[i].dx = rand()%3 - 1;
-                        humain[i].dy = rand()%3 - 1;
-                    }      
+                    // SI L'HUMAIN A FAIM : il va vers la nourriture
+                    if (humain[i].pv < humain[i].pv_max / 2 ) {
+
+                        // chercher la ressource la plus proche
+                    int ressource_proche = -1;
+                    int distance_plus_courte = 999999999;
+
+                    for (int j = 0; j < MAX_RESSOURCE; j++) {
+
+                        if (ressource[j].active == 1) {
+
+                            int dx = ressource[j].x - humain[i].x;
+                            int dy = ressource[j].y - humain[i].y;
+
+                            int distance = dx * dx + dy * dy;     // car distance c'est un carré (pythagore)
+
+                            if (distance < distance_plus_courte) {
+                                distance_plus_courte = distance;
+                                ressource_proche = j;
+                            }
+                        }
+                    }
+
+                     if (ressource_proche != -1  && rand()%100 < 20) {
+
+                        if (humain[i].x < ressource[ressource_proche].x) {
+                            humain[i].x += humain[i].vitesse;
+                        }
+
+                        if (humain[i].x > ressource[ressource_proche].x) {
+                            humain[i].x -= humain[i].vitesse;
+                        }
+
+                        if (humain[i].y < ressource[ressource_proche].y) {
+                            humain[i].y += humain[i].vitesse;
+                        }
+
+                        if (humain[i].y > ressource[ressource_proche].y) {
+                            humain[i].y -= humain[i].vitesse;
+                             }
+                         }
+                    }
+
+                    // SINON : il garde le déplacement aléatoire comme avant
+                    else {
+
+
+                        if(rand()%4 == 0) {
+                            humain[i].x += humain[i].dx * humain[i].vitesse* boost_deplacement;
+                            humain[i].y += humain[i].dy * humain[i].vitesse* boost_deplacement;
+                        }
+
+                        if (rand() % 30 == 0) {
+                            humain[i].dx = rand()%3 - 1;
+                            humain[i].dy = rand()%3 - 1;
+                        }
+                    }
 
                     if (humain[i].x < 0) humain[i].x = 0;
-                    if (humain[i].x >= 900) humain[i].x = 899;
+                    if (humain[i].x >= 900) humain[i].x = 899;       // pour empecher l'humain de depacer l'ecran.
                     if (humain[i].y < 0) humain[i].y = 0;
                     if (humain[i].y >= 720) humain[i].y = 719;
-
-                    if (humain[i].pv <= 0) {
-                        humain[i].vivant = 0;
-                    }
-
-                    if (humain[i].vivant == 0) {
-                        continue;
-                    }
 
                     // manger ressource, tous les i dans chaque j
                     for(int j =0 ; j < MAX_RESSOURCE ; j++){
@@ -1032,7 +1273,9 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
                     }
                 }
                                     
-                        
+                        // affichege, important de separer si je mais du gestion de temp
+                                        // dessin humain qui sont viviants
+
                     
                 }
 
@@ -1064,7 +1307,7 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
                         SDL_Rect rect_humain = {humain[i].x, humain[i].y, a, b};
                         SDL_SetRenderDrawColor(ren, 240, 220, 180, 255);  // couleur beige
                         SDL_RenderFillRect(ren, &rect_humain);
-                        }
+                        
 
                          // =========================passer la souris par dessus un humain
                     if (mouseX >= humain[i].x - 30 && mouseX <= humain[i].x + 30 &&
@@ -1122,6 +1365,8 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
 
                         SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE); // remettre tous en opaque
                     }
+                 }
+
             }
 
             // dessin zombies
@@ -1264,6 +1509,145 @@ SDL_RenderCopy(ren, fond_menu, NULL, &dst_bord);
 
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
     SDL_RenderClear(ren);
+    SDL_RenderCopy(ren, fond, NULL, NULL);
+
+    // panneau principal
+    SDL_Rect panneau = { 205, 80, 870, 560 };
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(ren, 30, 30, 30, 220);
+    SDL_RenderFillRect(ren, &panneau);
+    SDL_SetRenderDrawColor(ren, 180, 180, 180, 255);
+    SDL_RenderDrawRect(ren, &panneau);
+
+    // titre
+    SDL_Surface *s = TTF_RenderUTF8_Blended(font_title, "CHOIX DU NIVEAU", blanc);
+    SDL_Texture *t = SDL_CreateTextureFromSurface(ren, s);
+    int w, h;
+    SDL_QueryTexture(t, NULL, NULL, &w, &h);
+    SDL_Rect d = { 640 - w / 2, 95, w, h };
+    SDL_RenderCopy(ren, t, NULL, &d);
+    SDL_FreeSurface(s);
+    SDL_DestroyTexture(t);
+
+    // ligne sous le titre
+    SDL_SetRenderDrawColor(ren, 150, 150, 150, 255);
+    SDL_RenderDrawLine(ren, 230, 215, 1050, 215);
+
+    const char *noms[3] = { "FACILE", "NORMAL", "DIFFICILE" };
+
+    const char *descriptions[3][6] = {
+        {
+            "Ressources abondantes.",
+            "Le virus arrive tard.",
+            "Les humains ont le",
+            "temps de survivre",
+            "et de se reproduire.",
+            ""
+        },
+        {
+            "Difficulte realiste.",
+            "Ressources equilibrees.",
+            "Le virus arrive apres",
+            "un delai moyen.",
+            "Survie incertaine.",
+            ""
+        },
+        {
+            "Ressources rares.",
+            "Virus plus rapide.",
+            "Zombies agressifs",
+            "et plus intelligents.",
+            "Survie difficile.",
+            ""
+        }
+    };
+
+    int positions_x[3] = { 240, 510, 780 };
+
+    for (int i = 0; i < 3; i++) {
+
+        SDL_Rect carte = { positions_x[i], 230, 220, 350 };
+
+        // fond de la carte
+        if (niveau == i) {
+            SDL_SetRenderDrawColor(ren, 100, 100, 100, 255);
+        } else {
+            SDL_SetRenderDrawColor(ren, 50, 50, 50, 255);
+        }
+        SDL_RenderFillRect(ren, &carte);
+
+        // contour
+        if (niveau == i) {
+            SDL_SetRenderDrawColor(ren, 220, 220, 220, 255);
+        } else {
+            SDL_SetRenderDrawColor(ren, 80, 80, 80, 255);
+        }
+        SDL_RenderDrawRect(ren, &carte);
+
+        // nom du niveau
+        SDL_Surface *sn = TTF_RenderUTF8_Blended(font_panel, noms[i], blanc);
+        SDL_Texture *tn = SDL_CreateTextureFromSurface(ren, sn);
+        int wn, hn;
+        SDL_QueryTexture(tn, NULL, NULL, &wn, &hn);
+        SDL_Rect dn = { positions_x[i] + 110 - wn / 2, 242, wn, hn };
+        SDL_RenderCopy(ren, tn, NULL, &dn);
+        SDL_FreeSurface(sn);
+        SDL_DestroyTexture(tn);
+
+        // ligne sous le nom
+        SDL_SetRenderDrawColor(ren, 150, 150, 150, 255);
+        SDL_RenderDrawLine(ren, positions_x[i], 275, positions_x[i] + 220, 275);
+
+        // description
+        for (int j = 0; j < 6; j++) {
+
+            // si la ligne est vide, on ne l'affiche pas
+            if (descriptions[i][j][0] != '\0') {
+
+                SDL_Surface *sd = TTF_RenderUTF8_Blended(font_panel, descriptions[i][j], blanc);
+                SDL_Texture *td = SDL_CreateTextureFromSurface(ren, sd);
+
+                int wd, hd;
+                SDL_QueryTexture(td, NULL, NULL, &wd, &hd);
+
+                SDL_Rect dd = { positions_x[i] + 12, 295 + j * 28, wd, hd };
+                SDL_RenderCopy(ren, td, NULL, &dd);
+
+                SDL_FreeSurface(sd);
+                SDL_DestroyTexture(td);
+            }
+        }
+
+        // indicateur selectionne en bas
+        if (niveau == i) {
+            SDL_Rect indicateur = { positions_x[i], 545, 220, 35 };
+            SDL_SetRenderDrawColor(ren, 80, 80, 80, 255);
+            SDL_RenderFillRect(ren, &indicateur);
+            SDL_SetRenderDrawColor(ren, 220, 220, 220, 255);
+            SDL_RenderDrawRect(ren, &indicateur);
+
+            SDL_Surface *ss = TTF_RenderUTF8_Blended(font_panel, "SELECTIONNE", blanc);
+            SDL_Texture *ts = SDL_CreateTextureFromSurface(ren, ss);
+            int ws, hs;
+            SDL_QueryTexture(ts, NULL, NULL, &ws, &hs);
+            SDL_Rect ds = { positions_x[i] + 110 - ws / 2, 553, ws, hs };
+            SDL_RenderCopy(ren, ts, NULL, &ds);
+            SDL_FreeSurface(ss);
+            SDL_DestroyTexture(ts);
+        }
+    }
+
+    // retour
+    SDL_Surface *sr = TTF_RenderUTF8_Blended(font_panel, "ECHAP pour revenir au menu", blanc);
+    SDL_Texture *tr = SDL_CreateTextureFromSurface(ren, sr);
+    int wr, hr;
+    SDL_QueryTexture(tr, NULL, NULL, &wr, &hr);
+    SDL_Rect dr = { 640 - wr / 2, 620, wr, hr };
+    SDL_RenderCopy(ren, tr, NULL, &dr);
+    SDL_FreeSurface(sr);
+    SDL_DestroyTexture(tr);
+
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
 }
 
         SDL_RenderPresent(ren);
