@@ -1,93 +1,577 @@
-# mon projet
+# Simulation Humains / Zombies
 
+## Présentation du projet
 
+Ce projet est une simulation graphique réalisée en langage C avec la bibliothèque SDL2.
 
-## Getting started
+Le programme met en scène une population d'humains dans un environnement contenant des ressources, un virus et des zombies. Les humains doivent survivre en se nourrissant, en se reproduisant et en évitant l'infection. Les zombies cherchent les humains pour les contaminer. Un virus peut également apparaître après un certain temps et transformer directement les humains touchés en zombies.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Le projet contient aussi :
+- un menu principal ;
+- un menu de paramètres ;
+- trois niveaux de difficulté ;
+- une cinématique d’introduction ;
+- une simulation en temps réel ;
+- un panneau de statistiques ;
+- un graphique d’évolution des populations ;
+- des musiques et effets sonores.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## Objectif de la simulation
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+L’objectif est d’observer l’évolution d’un écosystème simplifié composé de :
 
+- humains ;
+- zombies ;
+- ressources ;
+- virus.
+
+La simulation permet de voir si les humains arrivent à survivre, à se reproduire et à maintenir leur population face aux zombies, au manque de ressources, à la vieillesse et au virus.
+
+---
+
+## Technologies utilisées
+
+Le projet utilise :
+
+- le langage C ;
+- SDL2 pour l’affichage graphique ;
+- SDL_ttf pour l’affichage du texte ;
+- SDL_image pour charger les images ;
+- SDL_mixer pour gérer les musiques et les sons.
+
+---
+
+## Installation des bibliothèques
+
+Sur Ubuntu, installer les dépendances avec :
+
+```bash
+sudo apt update
+sudo apt install gcc libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libsdl2-mixer-dev
 ```
-cd existing_repo
-git remote add origin https://gitlab.esiea.fr/othmane.meziane/mon-projet.git
-git branch -M main
-git push -uf origin main
+
+---
+
+## Compilation
+
+Depuis le dossier contenant le fichier `main.c`, compiler avec :
+
+```bash
+gcc main.c -o mon_prog $(sdl2-config --cflags --libs) -lSDL2_image -lSDL2_ttf -lSDL2_mixer
 ```
 
-## Integrate with your tools
+## Lancement
 
-- [ ] [Set up project integrations](https://gitlab.esiea.fr/othmane.meziane/mon-projet/-/settings/integrations)
+Après compilation, lancer le programme avec :
 
-## Collaborate with your team
+```bash
+./mon_prog
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+---
 
-## Test and Deploy
+## Fichiers nécessaires
 
-Use the built-in continuous integration in GitLab.
+Le programme utilise plusieurs ressources externes. Elles doivent être placées dans les bons dossiers.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+### Images
 
-***
+```text
+image/image_menu_principale.png
+image/background.png
+image/fond.png
+```
 
-# Editing this README
+### Images de la cinématique
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```text
+intro_debut/image_1.png
+intro_debut/image_2.png
+intro_debut/image_3.png
+intro_debut/image_4.png
+intro_debut/image_5.png
+intro_debut/image_6.png
+intro_debut/image_7.png
+intro_debut/image_8.png
+intro_debut/image_9.png
+```
 
-## Suggestions for a good README
+### Sons et musiques
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```text
+SOUND/01 - Damned.mp3
+SOUND/news.mp3
+SOUND/button_sound.mp3
+```
 
-## Name
-Choose a self-explaining name for your project.
+### Police d’écriture
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Le programme charge actuellement la police avec un chemin absolu :
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```c
+steve/Steven.ttf
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## Structure générale du programme
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Le programme est divisé en plusieurs grandes parties :
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+1. les constantes ;
+2. les structures ;
+3. les fonctions principales ;
+4. l’initialisation de SDL ;
+5. le menu principal ;
+6. le menu des paramètres ;
+7. la cinématique ;
+8. la simulation ;
+9. l’affichage graphique ;
+10. la gestion des événements.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+---
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Constantes principales
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+Les constantes définissent les limites principales de la simulation :
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```c
+#define LARGEUR 900
+#define HAUTEUR 720
+#define MAX_RESSOURCE 300
+#define MAX_HISTORIQUE 355
+#define MAX_HUMAIN 200
+#define MAX_ZOMBIE 300
+#define NB_IMAGES_INTRO 9
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Elles permettent de fixer :
+- la taille de la zone de simulation ;
+- le nombre maximum d’humains ;
+- le nombre maximum de zombies ;
+- le nombre maximum de ressources ;
+- le nombre d’images utilisées dans l’introduction ;
+- la taille maximale de l’historique du graphique.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+---
 
-## License
-For open source projects, say how it is licensed.
+## Structures principales
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### Structure `Herbe`
+
+```c
+typedef struct {
+    int x;
+    int y;
+    int active;
+} Herbe;
+```
+
+Elle représente une ressource présente sur la carte.
+
+- `x` et `y` indiquent sa position.
+- `active` vaut `1` si la ressource est disponible.
+- `active` vaut `0` si la ressource a été consommée.
+
+---
+
+### Structure `VIRUS`
+
+```c
+typedef struct {
+    int x;
+    int y;
+    int dx;
+    int dy;
+    int active;
+    int nb_toucher;
+} VIRUS;
+```
+
+Elle représente le virus mobile.
+
+- `x` et `y` indiquent sa position.
+- `dx` et `dy` indiquent sa direction.
+- `active` indique si le virus est présent dans la simulation.
+- `nb_toucher` compte le nombre d’humains infectés par le virus.
+
+---
+
+### Structure `Individu`
+
+```c
+typedef struct {
+    int x;
+    int y;
+    int dx;
+    int dy;
+    int pv;
+    int age;
+    int vitesse;
+    int robustesse;
+    int taille;
+    int pv_max;
+    int delai_reproduction;
+    int vivant;
+} Individu;
+```
+
+Elle représente un humain.
+
+Chaque humain possède :
+- une position ;
+- une direction ;
+- des points de vie ;
+- un âge ;
+- une vitesse ;
+- une robustesse ;
+- une taille ;
+- un délai de reproduction ;
+- un état vivant ou mort.
+
+---
+
+### Structure `Zombie`
+
+```c
+typedef struct {
+    int x;
+    int y;
+    int dx;
+    int dy;
+    int pv;
+    int pv_max;
+    int age;
+    int vitesse;
+    int robustesse;
+    int delai_reproduction;
+    int vivant;
+    int immortel;
+} Zombie;
+```
+
+Elle représente un zombie.
+
+Le zombie possède :
+- une position ;
+- une direction ;
+- une vitesse ;
+- une robustesse ;
+- un état vivant ou mort ;
+- une capacité à contaminer les humains.
+
+---
+
+## Fonctions principales
+
+### Fonction `transformer_en_zombi`
+
+```c
+void transformer_en_zombi(Individu humain[], Zombie zombi[], int i)
+```
+
+Cette fonction transforme un humain en zombie.
+
+Elle :
+1. récupère la position de l’humain ;
+2. désactive l’humain ;
+3. cherche une place libre dans le tableau des zombies ;
+4. crée un zombie à la même position ;
+5. attribue au zombie des statistiques selon le niveau de difficulté.
+
+Cette fonction est appelée lorsqu’un humain touche le virus ou lorsqu’il perd un combat contre un zombie.
+
+---
+
+### Fonction `reset_simulation`
+
+```c
+void reset_simulation(Individu humain[], Zombie zombi[], Herbe ressource[], VIRUS *virus, int *annee, int *virus_deja_apparut, Uint32 *dernier_temps_virus)
+```
+
+Cette fonction remet toute la simulation à zéro.
+
+Elle permet de :
+- supprimer les anciens humains ;
+- supprimer les anciens zombies ;
+- recréer les humains de départ ;
+- recréer les ressources ;
+- désactiver le virus ;
+- réinitialiser l’année ;
+- réinitialiser les timers.
+
+Elle est utilisée au lancement d’une nouvelle partie ou lors du retour au menu.
+
+---
+
+### Fonction `dessiner_courbe`
+
+```c
+void dessiner_courbe(SDL_Renderer *ren, int historique[], int nb_points, int max_valeur, int r, int g, int b)
+```
+
+Cette fonction dessine une courbe dans le panneau de droite.
+
+Elle sert à afficher l’évolution :
+- du nombre d’humains ;
+- du nombre de zombies.
+
+Le graphique est mis à jour pendant la simulation.
+
+---
+
+## Les différents écrans
+
+Le programme utilise une variable `ecran` pour savoir quelle partie afficher.
+
+```c
+int ecran = 0;
+```
+
+Les valeurs utilisées sont :
+
+```text
+0 : menu principal
+1 : cinématique
+2 : menu paramètres
+3 : simulation
+```
+
+---
+
+## Menu principal
+
+Le menu principal contient trois choix :
+
+```text
+LANCER
+PARAMETRE
+QUITTER
+```
+
+- `LANCER` démarre la simulation.
+- `PARAMETRE` ouvre le menu de difficulté.
+- `QUITTER` ferme le programme.
+
+Le menu contient aussi :
+- une image de fond ;
+- une musique ;
+- un effet sonore au clic ;
+- un effet visuel de type glitch ;
+- un effet de survol lorsque la souris passe sur un bouton.
+
+---
+
+## Menu paramètres
+
+Le menu paramètres permet de choisir la difficulté :
+
+```text
+FACILE
+NORMAL
+DIFFICILE
+```
+
+Chaque niveau modifie les conditions de départ.
+
+### Niveau facile
+
+- Ressources abondantes.
+- Plus d’humains au départ.
+- Virus plus lent à apparaître.
+- Zombies moins dangereux.
+- Survie plus simple.
+
+### Niveau normal
+
+- Ressources équilibrées.
+- Nombre d’humains standard.
+- Virus avec délai moyen.
+- Difficulté réaliste.
+
+### Niveau difficile
+
+- Ressources rares.
+- Moins d’humains au départ.
+- Virus plus rapide.
+- Zombies plus agressifs.
+- Survie plus difficile.
+
+---
+
+## Cinématique d’introduction
+
+Avant la simulation, une cinématique est affichée avec plusieurs images :
+
+```text
+intro_debut/image_1.png
+intro_debut/image_2.png
+intro_debut/image_3.png
+intro_debut/image_4.png
+intro_debut/image_5.png
+intro_debut/image_6.png
+intro_debut/image_7.png
+intro_debut/image_8.png
+intro_debut/image_9.png
+```
+
+Chaque image reste affichée quelques secondes.
+
+La touche `ENTREE` permet de passer directement à la simulation.
+
+---
+
+## Fonctionnement de la simulation
+
+Pendant la simulation, plusieurs éléments évoluent en même temps.
+
+---
+
+### Humains
+
+Les humains peuvent :
+- se déplacer aléatoirement ;
+- chercher de la nourriture lorsqu’ils ont faim ;
+- manger des ressources ;
+- vieillir ;
+- mourir de vieillesse ;
+- perdre des points de vie avec le temps ;
+- se reproduire lorsqu’ils sont adultes ;
+- combattre les zombies ;
+- être transformés en zombies.
+
+Un humain meurt lorsqu’il devient trop vieux ou lorsqu’il est transformé en zombie.
+
+---
+
+### Ressources
+
+Les ressources :
+- apparaissent sur la carte ;
+- peuvent être consommées par les humains ;
+- réapparaissent régulièrement selon le niveau de difficulté.
+
+Elles servent à faire remonter les points de vie des humains.
+
+---
+
+### Zombies
+
+Les zombies :
+- cherchent les humains les plus proches ;
+- se déplacent vers eux ;
+- peuvent les contaminer ;
+- peuvent mourir si l’humain gagne le combat ;
+- s’affaiblissent après certaines contaminations.
+
+---
+
+### Virus
+
+Le virus :
+- apparaît après un certain délai ;
+- se déplace dans la zone de simulation ;
+- transforme les humains touchés en zombies ;
+- disparaît après avoir touché un certain nombre d’humains.
+
+---
+
+## Interface de simulation
+
+La fenêtre est divisée en deux parties.
+
+### Partie gauche
+
+Elle contient la simulation visuelle :
+- humains ;
+- zombies ;
+- ressources ;
+- virus.
+
+### Partie droite
+
+Elle contient :
+- l’année actuelle ;
+- la vitesse de simulation ;
+- le nombre d’humains ;
+- le nombre de ressources ;
+- le nombre de zombies ;
+- le graphique d’évolution des populations ;
+- la liste des commandes.
+
+---
+
+## Commandes
+
+| Touche | Action |
+|---|---|
+| `ESPACE` | Mettre la simulation en pause ou la reprendre |
+| `HAUT` | Accélérer la simulation |
+| `BAS` | Ralentir la simulation |
+| `F` | Avancer image par image |
+| `ENTREE` | Passer la cinématique |
+| `ECHAP` | Demander à quitter la simulation ou revenir au menu |
+| `Q` | Confirmer le retour au menu après avoir appuyé sur `ECHAP` |
+
+---
+
+## Affichage des informations
+
+Lorsque la souris passe au-dessus d’un humain, une petite fenêtre affiche :
+
+- ses points de vie ;
+- son âge ;
+- sa vitesse ;
+- sa robustesse ;
+- son état.
+
+Lorsque la souris passe au-dessus d’un zombie, une fenêtre similaire affiche :
+
+- ses points de vie ;
+- son âge ;
+- sa vitesse ;
+- sa robustesse ;
+- son état infecté.
+
+---
+
+## Logique de difficulté
+
+Le niveau choisi influence plusieurs paramètres :
+
+- nombre d’humains au départ ;
+- nombre de ressources au départ ;
+- délai d’apparition du virus ;
+- vitesse de réapparition des ressources ;
+- vitesse des zombies ;
+- robustesse des zombies ;
+- chances de survie des humains.
+
+Cela permet d’obtenir des simulations différentes selon le niveau choisi.
+
+---
+
+## Points importants du code
+
+Le projet montre plusieurs notions importantes du langage C et de SDL :
+
+- utilisation de structures ;
+- utilisation de tableaux de structures ;
+- gestion d’une boucle principale ;
+- gestion des événements clavier et souris ;
+- affichage de formes avec SDL ;
+- affichage de texte avec SDL_ttf ;
+- chargement d’images avec SDL_image ;
+- gestion de musique avec SDL_mixer ;
+- utilisation de timers avec `SDL_GetTicks()` ;
+- simulation d’un comportement autonome ;
+- gestion de collisions simples ;
+- évolution d’une population dans le temps.
+
+---
+
+## Conclusion
+
+Ce projet est une simulation complète en C avec SDL2. Il combine de l’affichage graphique, de la gestion d’événements, des collisions, des timers, des statistiques et une logique de population.
+
+Il permet d’observer l’évolution d’un groupe d’humains confronté à un virus, des zombies, au manque de ressources et au vieillissement.
